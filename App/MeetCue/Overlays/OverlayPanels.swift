@@ -34,7 +34,8 @@ final class AlertPanel: OverlayPanel {
 }
 
 /// The pill stack or the notes card, in a display's top-right corner or where the user drags it.
-/// It never takes focus.
+/// It never takes focus. The window shadow follows the opaque parts of the content, so it outlines
+/// the capsule or card rather than the panel's transparent margin.
 final class CornerPanel<Content: View>: OverlayPanel {
     private let hostingView: FirstClickHostingView<Content>
 
@@ -43,6 +44,7 @@ final class CornerPanel<Content: View>: OverlayPanel {
         hostingView.sizingOptions = []
         super.init(level: .statusBar)
         allowsToolTipsWhenApplicationIsInactive = true
+        hasShadow = true
         contentView = hostingView
     }
 
@@ -52,6 +54,7 @@ final class CornerPanel<Content: View>: OverlayPanel {
     /// Pins the panel `offset` points below the top of `screen`'s visible area, at its right edge.
     func place(size: CGSize, below offset: CGFloat = 0, on screen: NSScreen) {
         setFrame(Self.cornerFrame(size: size, below: offset, in: screen.visibleFrame), display: true)
+        invalidateShadow()
     }
 
     static func cornerFrame(size: CGSize, below offset: CGFloat, in visible: NSRect) -> NSRect {
@@ -64,6 +67,7 @@ final class CornerPanel<Content: View>: OverlayPanel {
         let center = NSPoint(x: topRight.x - size.width / 2, y: topRight.y - size.height / 2)
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(center) }) ?? NSScreen.screens.first else { return }
         setFrame(Self.anchoredFrame(size: size, topRight: topRight, margin: margin, in: screen.visibleFrame), display: true)
+        invalidateShadow()
     }
 
     /// A frame of `size` with its top-right corner at `topRight`, moved inside `visible` grown by

@@ -27,7 +27,8 @@ enum GlassRole {
 
 extension View {
     /// Liquid Glass in `shape` with a tint layer as opaque as `glassOpacity`, or a solid fill when
-    /// `solidGlass` is set or Reduce transparency is on.
+    /// `solidGlass` is set or Reduce transparency is on. Cards get a hairline edge, so they stand out
+    /// against a window of the same color.
     func glassSurface(_ role: GlassRole, in shape: some Shape) -> some View {
         modifier(GlassSurface(role: role, shape: shape))
     }
@@ -54,6 +55,9 @@ private struct GlassSurface<S: Shape>: ViewModifier {
             content
                 .background { shape.fill(fill.opacity(glassOpacity)) }
                 .glassEffect(.regular, in: shape)
+                .overlay {
+                    if role == .card { shape.stroke(edge, lineWidth: 1).allowsHitTesting(false) }
+                }
         }
     }
 
@@ -84,7 +88,10 @@ private struct GlassSurface<S: Shape>: ViewModifier {
     }
 
     private var edge: Color {
-        dark ? .white.opacity(0.14) : .white.opacity(0.9)
+        switch role {
+        case .card: dark ? .white.opacity(0.2) : .black.opacity(0.14)
+        case .backdrop, .sidebar: dark ? .white.opacity(0.14) : .white.opacity(0.9)
+        }
     }
 }
 
