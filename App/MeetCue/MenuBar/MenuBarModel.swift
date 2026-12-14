@@ -94,6 +94,14 @@ final class MenuBarModel {
         notes.appendTopic(topic, to: meeting)
     }
 
+    func notesMarkdown(for meeting: Meeting) -> String { notes.markdown(for: meeting.id) }
+
+    func hasNotes(_ meeting: Meeting) -> Bool { notes.hasNotes(meeting.id) }
+
+    func toggleTopic(line: Int, text: String, in meeting: Meeting) {
+        notes.toggleTask(line: line, text: text, for: meeting)
+    }
+
     func isLive(_ meeting: Meeting) -> Bool { meeting.start <= now && now < meeting.end }
 
     func detail(for meeting: Meeting) -> String {

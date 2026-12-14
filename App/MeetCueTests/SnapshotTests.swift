@@ -51,6 +51,18 @@ struct SnapshotTests {
         try renderHosted(dropdown, size: CGSize(width: 300, height: 440), named: "dropdown-notes")
     }
 
+    @Test func rendersShownTopics() throws {
+        let model = model(at: AppFixtures.at(14, 6))
+        let meeting = try #require(model.featured)
+        notes.setMarkdown("## Agenda\n- [ ] Budget for **Q1**\n- [x] Hiring plan\n\nSee the [planning doc](https://example.com).", for: meeting)
+        let dropdown = DropdownView(model: model, dismiss: {}, showsTopics: true)
+            .fixedSize(horizontal: false, vertical: true)
+            .background(Color(white: 0.96))
+        let size = NSHostingController(rootView: dropdown).sizeThatFits(in: NSSize(width: 10_000, height: 10_000))
+        #expect(size.height < 600)
+        try renderHosted(dropdown, size: CGSize(width: 300, height: size.height.rounded(.up)), named: "dropdown-topics")
+    }
+
     @Test func rendersAccessPrompt() throws {
         source.access = .denied
         try render(DropdownView(model: model(at: AppFixtures.at(14, 6)), dismiss: {}).background(.white), named: "dropdown-access")

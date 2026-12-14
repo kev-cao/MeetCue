@@ -147,4 +147,17 @@ struct MenuBarModelTests {
         #expect(notes.markdown(for: meeting.id) == "- [ ] Budget for Q1\n- [ ] Hiring")
         #expect(model.topicCount(for: meeting) == 2)
     }
+
+    @Test func showsAndTicksTheNotesTopics() throws {
+        let (model, _) = makeModel(at: AppFixtures.at(14, 6))
+        let meeting = try #require(model.featured)
+        #expect(!model.hasNotes(meeting))
+        model.addTopic("Budget", to: meeting)
+        model.addTopic("Hiring", to: meeting)
+        #expect(model.hasNotes(meeting))
+        #expect(model.notesMarkdown(for: meeting) == "- [ ] Budget\n- [ ] Hiring")
+        model.toggleTopic(line: 0, text: "Budget", in: meeting)
+        #expect(model.notesMarkdown(for: meeting) == "- [x] Budget\n- [ ] Hiring")
+        #expect(model.topicCount(for: meeting) == 1)
+    }
 }

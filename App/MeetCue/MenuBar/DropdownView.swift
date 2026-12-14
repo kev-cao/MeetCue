@@ -12,6 +12,9 @@ struct DropdownView: View {
     /// Shows "Settings…" when set.
     var openSettings: (@MainActor () -> Void)?
     var simulateMeeting: (@MainActor () -> Void)?
+    /// Whether the meeting's topics start out shown, for snapshot tests. Each opening of the
+    /// dropdown builds a new view, so they start hidden.
+    var showsTopics = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -19,7 +22,7 @@ struct DropdownView: View {
                 AccessPrompt(store: model.store, dismiss: dismiss)
             } else if let meeting = model.featured {
                 MeetingCard(meeting: meeting, isLive: model.isLive(meeting), detail: model.detail(for: meeting), dismiss: dismiss)
-                AddTopicField(model: model, meeting: meeting, dismiss: dismiss)
+                AddTopicField(model: model, meeting: meeting, showsTopics: showsTopics)
                     .id(meeting.id)
             } else {
                 Text("No more meetings today")
@@ -120,13 +123,23 @@ private struct MeetingCard: View {
     }
 }
 
-/// "Add a topic to Team Sync…", with the count of topics already noted.
+/// "Add a topic to Team Sync…", with the count of topics already noted and a link that shows the
+/// meeting's notes below. Adding a topic keeps the dropdown open with the focus in the field, so
+/// several can be added in a row.
 private struct AddTopicField: View {
+    static let maxNotesHeight: CGFloat = 260
+
     let model: MenuBarModel
     let meeting: Meeting
-    let dismiss: @MainActor () -> Void
     @State private var topic = ""
+    @State private var showsTopics: Bool
     @FocusState private var isFocused: Bool
+
+    init(model: MenuBarModel, meeting: Meeting, showsTopics: Bool = false) {
+        self.model = model
+        self.meeting = meeting
+        _showsTopics = State(initialValue: showsTopics)
+    }
 
     private var canAdd: Bool { !topic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
@@ -149,12 +162,31 @@ private struct AddTopicField: View {
             .frame(height: 34)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.05)))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
-            let count = model.topicCount(for: meeting)
-            if count > 0 {
-                Text(count == 1 ? "1 topic already noted" : "\(count) topics already noted")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .padding(.leading, 4)
+            if model.hasNotes(meeting) {
+                HStack(spacing: 6) {
+                    Text(countText)
+                        .foregroundStyle(.secondary)
+                    Button(showsTopics ? "Hide topics" : "Show topics") { showsTopics.toggle() }
+                        .buttonStyle(.plain)
+                        .underline()
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityHint("Shows the notes for \(meeting.title)")
+                }
+                .font(.system(size: 12))
+                .padding(.leading, 4)
+                if showsTopics {
+                    ScrollView {
+                        NoteView(markdown: model.notesMarkdown(for: meeting), fontSize: 13) { line, text in
+                            model.toggleTopic(line: line, text: text, in: meeting)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .scrollIndicators(.automatic)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxHeight: Self.maxNotesHeight)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 4)
+                }
             }
         }
         .padding(.top, 4)
@@ -162,11 +194,19 @@ private struct AddTopicField: View {
         .onDisappear { topic = "" }
     }
 
+    private var countText: String {
+        switch model.topicCount(for: meeting) {
+        case 0: "No open topics"
+        case 1: "1 topic already noted"
+        case let count: "\(count) topics already noted"
+        }
+    }
+
     private func add() {
         guard canAdd else { return }
         model.addTopic(topic, to: meeting)
         topic = ""
-        dismiss()
+        isFocused = true
     }
 }
 
